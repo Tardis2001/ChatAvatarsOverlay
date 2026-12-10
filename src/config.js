@@ -3,9 +3,9 @@ const config = {
     type: Phaser.WEBGL,
     scale: {
       
-      // mode: Phaser.Scale.FIT,
+      mode: Phaser.Scale.FIT,
       parent: 'game',
-      // autoCenter: Phaser.Scale.CENTER_BOTH,
+      autoCenter: Phaser.Scale.CENTER_BOTH,
       width: 800,
       height: 600
 

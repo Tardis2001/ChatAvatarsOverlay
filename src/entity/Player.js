@@ -20,7 +20,7 @@ export default class Player {
     handleMessage(message) {
         this.Speech.setMessage(message);
         this.Speech.show();
-        this.scene.time.delayedCall(4000, () => {
+        this.scene.time.delayedCall(8000, () => {
             this.Speech.hide();
         });
 
