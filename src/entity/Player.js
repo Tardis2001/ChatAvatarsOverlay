@@ -2,10 +2,12 @@ import Phaser from 'phaser'
 import Dino from './Dino.js'
 import Speech from './Speech.js'
 import Ball from './Ball.js';
+import { SPRITES } from '../sprites.js';
 export default class Player {
     constructor(scene, username) {
         this.scene = scene;
-        this.dino = new Dino(scene, Phaser.Math.Between(0, 800), Phaser.Math.Between(0, 200));
+        const randomSprite = SPRITES[Phaser.Math.Between(0, SPRITES.length - 1)].key;
+        this.dino = new Dino(scene, Phaser.Math.Between(0, 800), Phaser.Math.Between(0, 200), randomSprite);
         this.Speech = new Speech(scene, this.dino.x, this.dino.y, '');
         this.scene.physics.add.collider(this.dino,this.scene.ground)
         this.spriteInfo = {
@@ -24,7 +26,12 @@ export default class Player {
             this.Speech.hide();
         });
 
-        if (message === '!jump') {
+        if (message.startsWith('!sprite ')) {
+            const key = message.slice('!sprite '.length).trim().toLowerCase();
+            if (SPRITES.some(s => s.key === key)) {
+                this.dino.setSpriteKey(key);
+            }
+        } else if (message === '!jump') {
             this.dino.jump();
         } else if (message === '!ball') {
             this.throwBall();

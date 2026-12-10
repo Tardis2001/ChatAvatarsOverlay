@@ -244886,7 +244886,36 @@ class TwitchClient {
   }
 }
 exports.default = TwitchClient;
-},{"tmi.js":"KfXo"}],"Drbr":[function(require,module,exports) {
+},{"tmi.js":"KfXo"}],"vP1i":[function(require,module,exports) {
+"use strict";
+
+Object.defineProperty(exports, "__esModule", {
+  value: true
+});
+exports.SPRITES = exports.FRAME_SIZE = exports.DEFAULT_SPRITE = void 0;
+exports.runAnimKey = runAnimKey;
+// Lista de sprites disponíveis no overlay.
+// Para adicionar um novo: coloque o PNG em assets/ (folha 24x24, frame 0 parado e frames 1-4 de corrida)
+// e adicione uma entrada abaixo. A chave é usada no comando do chat: !sprite <chave>
+const SPRITES = exports.SPRITES = [{
+  key: 'dino',
+  file: 'assets/DinoSprite.png'
+}, {
+  key: 'cat',
+  file: 'assets/CatSprite.png'
+}, {
+  key: 'slime',
+  file: 'assets/SlimeSprite.png'
+}];
+const FRAME_SIZE = exports.FRAME_SIZE = {
+  frameWidth: 24,
+  frameHeight: 24
+};
+const DEFAULT_SPRITE = exports.DEFAULT_SPRITE = 'dino';
+function runAnimKey(spriteKey) {
+  return `run-${spriteKey}`;
+}
+},{}],"Drbr":[function(require,module,exports) {
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -244894,16 +244923,24 @@ Object.defineProperty(exports, "__esModule", {
 });
 exports.default = void 0;
 var _phaser = _interopRequireDefault(require("phaser"));
+var _sprites = require("../sprites.js");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 class Dino extends _phaser.default.Physics.Arcade.Sprite {
-  constructor(scene, x, y) {
-    super(scene, x, y, 'dino');
+  constructor(scene, x, y, spriteKey = _sprites.DEFAULT_SPRITE) {
+    super(scene, x, y, spriteKey);
     scene.add.existing(this);
     scene.physics.world.enable(this);
     this.setScale(2);
     this.setBounce(0.4);
     this.setCollideWorldBounds(true);
-    this.anims.play('run');
+    this.setSpriteKey(spriteKey);
+  }
+
+  // Troca a aparência do personagem sem recriar o objeto
+  setSpriteKey(spriteKey) {
+    this.spriteKey = spriteKey;
+    this.setTexture(spriteKey);
+    this.anims.play((0, _sprites.runAnimKey)(spriteKey));
   }
   jump() {
     this.setVelocityY(-300);
@@ -244920,7 +244957,7 @@ class Dino extends _phaser.default.Physics.Arcade.Sprite {
   }
 }
 exports.default = Dino;
-},{"phaser":"vWcT"}],"Ec6N":[function(require,module,exports) {
+},{"phaser":"vWcT","../sprites.js":"vP1i"}],"Ec6N":[function(require,module,exports) {
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -245001,8 +245038,10 @@ class Speech extends _phaser.default.GameObjects.Container {
     const half = this.bubbleWidth / 2;
     const screenW = this.scene.scale.width;
     const screenH = this.scene.scale.height;
-    const targetX = x + 95;
-    const targetY = y - 100;
+
+    // Ponta da cauda logo acima da cabeça do dino (sprite com escala 2 = 48px, origem no centro)
+    const targetX = x + 12;
+    const targetY = y - 32;
     const minX = half + SCREEN_MARGIN;
     const maxX = screenW - half - SCREEN_MARGIN;
     const minY = this.bubbleHeight + TAIL_HEIGHT + SCREEN_MARGIN;
@@ -245049,11 +245088,13 @@ var _phaser = _interopRequireDefault(require("phaser"));
 var _Dino = _interopRequireDefault(require("./Dino.js"));
 var _Speech = _interopRequireDefault(require("./Speech.js"));
 var _Ball = _interopRequireDefault(require("./Ball.js"));
+var _sprites = require("../sprites.js");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 class Player {
   constructor(scene, username) {
     this.scene = scene;
-    this.dino = new _Dino.default(scene, _phaser.default.Math.Between(0, 800), _phaser.default.Math.Between(0, 200));
+    const randomSprite = _sprites.SPRITES[_phaser.default.Math.Between(0, _sprites.SPRITES.length - 1)].key;
+    this.dino = new _Dino.default(scene, _phaser.default.Math.Between(0, 800), _phaser.default.Math.Between(0, 200), randomSprite);
     this.Speech = new _Speech.default(scene, this.dino.x, this.dino.y, '');
     this.scene.physics.add.collider(this.dino, this.scene.ground);
     this.spriteInfo = {
@@ -245070,10 +245111,15 @@ class Player {
   handleMessage(message) {
     this.Speech.setMessage(message);
     this.Speech.show();
-    this.scene.time.delayedCall(4000, () => {
+    this.scene.time.delayedCall(8000, () => {
       this.Speech.hide();
     });
-    if (message === '!jump') {
+    if (message.startsWith('!sprite ')) {
+      const key = message.slice('!sprite '.length).trim().toLowerCase();
+      if (_sprites.SPRITES.some(s => s.key === key)) {
+        this.dino.setSpriteKey(key);
+      }
+    } else if (message === '!jump') {
       this.dino.jump();
     } else if (message === '!ball') {
       this.throwBall();
@@ -245092,7 +245138,7 @@ class Player {
   }
 }
 exports.default = Player;
-},{"phaser":"vWcT","./Dino.js":"Drbr","./Speech.js":"Ec6N","./Ball.js":"aAZp"}],"QJBZ":[function(require,module,exports) {
+},{"phaser":"vWcT","./Dino.js":"Drbr","./Speech.js":"Ec6N","./Ball.js":"aAZp","../sprites.js":"vP1i"}],"QJBZ":[function(require,module,exports) {
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {
@@ -245102,6 +245148,7 @@ exports.default = void 0;
 var _phaser = _interopRequireDefault(require("phaser"));
 var _twitch = _interopRequireDefault(require("../twitch.js"));
 var _Player = _interopRequireDefault(require("../entity/Player.js"));
+var _sprites = require("../sprites.js");
 function _interopRequireDefault(e) { return e && e.__esModule ? e : { default: e }; }
 class GameScene extends _phaser.default.Scene {
   constructor() {
@@ -245113,10 +245160,7 @@ class GameScene extends _phaser.default.Scene {
     this.ground;
   }
   preload() {
-    this.load.spritesheet('dino', 'assets/DinoSprite.png', {
-      frameWidth: 24,
-      frameHeight: 24
-    });
+    _sprites.SPRITES.forEach(s => this.load.spritesheet(s.key, s.file, _sprites.FRAME_SIZE));
     this.load.image('ground', 'assets/map2.png');
     this.load.image('ball', 'assets/ball.png');
     this.load.image('bubble', 'assets/balao.png');
@@ -245143,14 +245187,16 @@ class GameScene extends _phaser.default.Scene {
     }
   }
   createAnimations() {
-    this.anims.create({
-      key: 'run',
-      frames: this.anims.generateFrameNumbers('dino', {
-        start: 1,
-        end: 4
-      }),
-      frameRate: 10,
-      repeat: -1
+    _sprites.SPRITES.forEach(s => {
+      this.anims.create({
+        key: (0, _sprites.runAnimKey)(s.key),
+        frames: this.anims.generateFrameNumbers(s.key, {
+          start: 1,
+          end: 4
+        }),
+        frameRate: 10,
+        repeat: -1
+      });
     });
   }
   createGround() {
@@ -245159,7 +245205,7 @@ class GameScene extends _phaser.default.Scene {
   }
 }
 exports.default = GameScene;
-},{"phaser":"vWcT","../twitch.js":"PbVt","../entity/Player.js":"THN1"}],"nZps":[function(require,module,exports) {
+},{"phaser":"vWcT","../twitch.js":"PbVt","../entity/Player.js":"THN1","../sprites.js":"vP1i"}],"nZps":[function(require,module,exports) {
 "use strict";
 
 Object.defineProperty(exports, "__esModule", {

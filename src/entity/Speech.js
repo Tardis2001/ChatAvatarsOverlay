@@ -79,8 +79,9 @@ export default class Speech extends Phaser.GameObjects.Container {
         const screenW = this.scene.scale.width;
         const screenH = this.scene.scale.height;
 
-        const targetX = x + 95;
-        const targetY = y - 100;
+        // Ponta da cauda logo acima da cabeça do dino (sprite com escala 2 = 48px, origem no centro)
+        const targetX = x + 12;
+        const targetY = y - 32;
 
         const minX = half + SCREEN_MARGIN;
         const maxX = screenW - half - SCREEN_MARGIN;
