@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import TwitchClient from '../twitch';
 import type { MessageHandler } from '../twitch';
-import Player from '../entity/Player';
+import Player, { INACTIVITY_LIMIT_S } from '../entity/Player';
 import Ball from '../entity/Ball';
 import { shapeTextures } from '../shapes';
 
@@ -29,8 +29,22 @@ export default class GameScene extends Phaser.Scene {
 
     update(_time: number, delta: number): void {
         for (const username in this.players) {
-            this.players[username].update(delta);
+            const player = this.players[username];
+            if (player.isInactive(INACTIVITY_LIMIT_S)) {
+                this.removePlayer(username);
+            } else {
+                player.update(delta);
+            }
         }
+    }
+
+    // Tira o personagem e as bolas dele; se o usuário voltar a falar, um novo personagem é criado
+    removePlayer(username: string): void {
+        const player = this.players[username];
+        delete this.players[username];
+
+        this.balls.filter(b => b.owner === player).forEach(b => this.removeBall(b));
+        player.fadeOut();
     }
 
     handleMessage(channel: string, userstate: { username?: string }, message: string | undefined, _self: boolean): void {

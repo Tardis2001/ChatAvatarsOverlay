@@ -34,6 +34,8 @@ Qualquer mensagem do chat faz o personagem de quem escreveu falar. Algumas mensa
 
 O comando é lido exatamente como escrito: `!cor`, `!forma`, `!jump` e `!ball` precisam estar em minúsculas e sem texto extra. O nome da cor não diferencia maiúsculas.
 
+Um personagem sai do overlay com um fade-out depois de 20 minutos sem mensagens do usuário, junto com as bolas que ele criou. Se o usuário voltar a falar, um novo personagem aparece em posição aleatória.
+
 ### Como o sentimento muda o personagem
 
 A cada mensagem, a análise de sentimento (nlp.js, em português) dá uma pontuação. Ela escolhe o gesto e o rosto.

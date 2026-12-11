@@ -30,6 +30,10 @@ const HAND_OFFSET_X = 32;
 const HAND_OFFSET_Y = 6;
 const FACE_OFFSET_Y = -2;
 
+// Sem mensagens por esse tempo (segundos), o personagem sai do overlay
+export const INACTIVITY_LIMIT_S = 20 * 60;
+const FADE_OUT_MS = 1000;
+
 // Fala
 const TALK_DURATION_MS = 8000;
 const GESTURE_MIN_MS = 400;   // intervalo mínimo entre trocas da mão direita
@@ -54,6 +58,7 @@ export default class Player extends Phaser.GameObjects.Container {
     talking: boolean = false;
     talkUntil: number = 0;
     talkTimer: number = 0;
+    lastActiveAt: number = 0; // tempo (s) da última mensagem
     mainGesture: Gesture = DEFAULT_GESTURE;
     leftGesture: Gesture = DEFAULT_GESTURE;
     rightGesture: Gesture = DEFAULT_GESTURE;
@@ -65,6 +70,7 @@ export default class Player extends Phaser.GameObjects.Container {
     handR: Phaser.GameObjects.Image;
     speech: Speech;
     username: Phaser.GameObjects.Text;
+    groundCollider: Phaser.Physics.Arcade.Collider;
 
     constructor(scene: GameScene, username: string) {
         super(scene, Phaser.Math.Between(50, 750), Phaser.Math.Between(0, 200));
@@ -87,7 +93,7 @@ export default class Player extends Phaser.GameObjects.Container {
             .setOffset(-BODY_SIZE / 2, -BODY_SIZE / 2)
             .setBounce(0.4, 0.4)
             .setCollideWorldBounds(true);
-        scene.physics.add.collider(this, scene.ground);
+        this.groundCollider = scene.physics.add.collider(this, scene.ground);
 
         this.speech = new Speech(scene, this.x, this.y, '');
         this.username = scene.add.text(this.x, this.y - 15, username, { fontSize: '12px', color: '#FFF', fontFamily: 'Georgia,serif' });
@@ -113,7 +119,27 @@ export default class Player extends Phaser.GameObjects.Container {
         this.arcade.setVelocityY(JUMP_VELOCITY);
     }
 
+    isInactive(limitSeconds: number): boolean {
+        return this.time - this.lastActiveAt >= limitSeconds;
+    }
+
+    // Some aos poucos e libera o colisor, a fala e o nome
+    fadeOut(): void {
+        this.scene.physics.world.removeCollider(this.groundCollider);
+        this.scene.tweens.add({
+            targets: [this, this.speech, this.username],
+            alpha: 0,
+            duration: FADE_OUT_MS,
+            onComplete: () => {
+                this.speech.destroy();
+                this.username.destroy();
+                this.destroy();
+            }
+        });
+    }
+
     handleMessage(message: string): void {
+        this.lastActiveAt = this.time;
         this.speech.setMessage(message);
         this.speech.show();
         this.talkUntil = this.time + TALK_DURATION_MS / 1000;
