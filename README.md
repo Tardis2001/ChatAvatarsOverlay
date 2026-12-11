@@ -129,3 +129,11 @@ npm run typecheck    # só a checagem de tipos
 - **Palavras da análise:** `EXTRA_WORDS` em [src/sentiment.ts](src/sentiment.ts) acrescenta palavras ao léxico do nlp.js, com pesos na escala AFINN (de -5 a 5).
 - **Chão:** a zona invisível que sustenta os personagens está em `createGround()` em [src/scene/GameScene.ts](src/scene/GameScene.ts).
 - **Velocidade, chances e tempo do balão:** as constantes no topo de [src/entity/Player.ts](src/entity/Player.ts).
+
+## Testes e lint
+
+```bash
+npm test         # roda os testes (Vitest), sem navegador
+npm run lint     # ESLint com suporte a TypeScript
+npm run build    # typecheck + build de produção
+```

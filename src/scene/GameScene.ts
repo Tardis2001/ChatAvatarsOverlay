@@ -33,7 +33,7 @@ export default class GameScene extends Phaser.Scene {
         }
     }
 
-    handleMessage(channel: string, userstate: { username?: string }, message: string | undefined, self: boolean): void {
+    handleMessage(channel: string, userstate: { username?: string }, message: string | undefined, _self: boolean): void {
         if (typeof message !== 'undefined' && userstate.username) {
             const username = userstate.username;
 
