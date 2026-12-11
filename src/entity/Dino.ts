@@ -1,8 +1,16 @@
-import Phaser from 'phaser'
-import { DEFAULT_SPRITE, runAnimKey } from '../sprites.js'
+import Phaser from 'phaser';
+import { DEFAULT_SPRITE, runAnimKey } from '../sprites';
+
+export interface SpriteInfo {
+    startX: number;
+    endX: number;
+    direction: number;
+}
 
 export default class Dino extends Phaser.Physics.Arcade.Sprite {
-    constructor(scene, x, y, spriteKey = DEFAULT_SPRITE) {
+    spriteKey: string = DEFAULT_SPRITE;
+
+    constructor(scene: Phaser.Scene, x: number, y: number, spriteKey: string = DEFAULT_SPRITE) {
         super(scene, x, y, spriteKey);
         scene.add.existing(this);
         scene.physics.world.enable(this);
@@ -13,17 +21,17 @@ export default class Dino extends Phaser.Physics.Arcade.Sprite {
     }
 
     // Troca a aparência do personagem sem recriar o objeto
-    setSpriteKey(spriteKey) {
+    setSpriteKey(spriteKey: string): void {
         this.spriteKey = spriteKey;
         this.setTexture(spriteKey);
         this.anims.play(runAnimKey(spriteKey));
     }
 
-    jump() {
+    jump(): void {
         this.setVelocityY(-300);
     }
 
-    update(info) {
+    update(info: SpriteInfo): void {
         this.setVelocityX(50 * info.direction);
 
         if (info.direction === 1 && this.x >= info.endX) {
@@ -35,7 +43,3 @@ export default class Dino extends Phaser.Physics.Arcade.Sprite {
         }
     }
 }
-
-
-
-

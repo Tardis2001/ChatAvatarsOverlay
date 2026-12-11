@@ -1,4 +1,4 @@
-import Phaser from 'phaser'
+import Phaser from 'phaser';
 
 const PADDING = 10;          // espaço interno entre o texto e a borda do balão
 const RADIUS = 12;           // arredondamento dos cantos
@@ -12,7 +12,12 @@ const BORDER_COLOR = 0x000000;
 const FILL_COLOR = 0xffffff;
 
 export default class Speech extends Phaser.GameObjects.Container {
-    constructor(scene, x, y, message) {
+    graphics: Phaser.GameObjects.Graphics;
+    messageText: Phaser.GameObjects.Text;
+    bubbleWidth: number = MIN_WIDTH;
+    bubbleHeight: number = 0;
+
+    constructor(scene: Phaser.Scene, x: number, y: number, message: string) {
         super(scene, x, y);
         scene.add.existing(this);
 
@@ -22,27 +27,24 @@ export default class Speech extends Phaser.GameObjects.Container {
 
         this.messageText = scene.add.text(0, 0, '', {
             fontSize: '14px',
-            fill: '#000',
+            color: '#000',
             fontFamily: 'Georgia,serif',
             align: 'center',
             wordWrap: { width: MAX_TEXT_WIDTH, useAdvancedWrap: true }
         }).setOrigin(0.5, 0.5);
         this.add(this.messageText);
 
-        this.bubbleWidth = MIN_WIDTH;
-        this.bubbleHeight = 0;
-
         this.setMessage(message);
         this.setVisible(false);
     }
 
-    setMessage(message) {
+    setMessage(message: string): void {
         this.messageText.setText(message);
         this.redraw();
     }
 
     // Recalcula o tamanho do balão a partir do texto e o desenha de novo.
-    redraw() {
+    redraw(): void {
         const width = Math.max(this.messageText.width + PADDING * 2, MIN_WIDTH);
         const height = this.messageText.height + PADDING * 2;
         this.bubbleWidth = width;
@@ -65,16 +67,16 @@ export default class Speech extends Phaser.GameObjects.Container {
         this.messageText.setPosition(0, bodyTop + height / 2);
     }
 
-    show() {
+    show(): void {
         this.setVisible(true);
     }
 
-    hide() {
+    hide(): void {
         this.setVisible(false);
     }
 
     // Segue o dino, mas mantém o balão dentro da tela (800x600 lógicos).
-    update(x, y) {
+    update(x: number, y: number): void {
         const half = this.bubbleWidth / 2;
         const screenW = this.scene.scale.width;
         const screenH = this.scene.scale.height;
