@@ -9,11 +9,23 @@ const PATROL = { startX: 50, endX: 750 };
 const SPEED = 50;
 const JUMP_VELOCITY = -300;
 
-// Um personagem do chat: sprite que anda de um lado para o outro, pula, lança bolas,
-// mostra o nome e o balão de fala.
+// Comportamento: as transições são sorteadas a cada frame com uma taxa por segundo,
+// então não existe duração fixa. Anda e para de forma irregular.
+const WALK_STOP_RATE = 0.6;   // chance por segundo de parar enquanto anda (~1,7 s em média)
+const IDLE_START_RATE = 0.5;  // chance por segundo de voltar a andar enquanto parado (~2 s em média)
+const IDLE_TURN_RATE = 0.2;   // chance por segundo de virar no lugar enquanto parado
+const ACCEL = 4;              // quão rápido a velocidade converge para o alvo (por segundo)
+const MOVING_THRESHOLD = 5;   // velocidade abaixo da qual o personagem é considerado parado
+
+type State = 'idle' | 'walk';
+
+// Um personagem do chat: sprite com comportamento próprio (anda, para, vira, pula),
+// além de lançar bolas, mostrar o nome e o balão de fala.
 export default class Player extends Phaser.Physics.Arcade.Sprite {
     spriteKey: string = DEFAULT_SPRITE;
     direction: number = 1;
+    state: State = 'walk';
+    vx: number = 0;          // velocidade horizontal atual (suavizada)
     speech: Speech;
     username: Phaser.GameObjects.Text;
 
@@ -63,24 +75,62 @@ export default class Player extends Phaser.Physics.Arcade.Sprite {
         }
     }
 
-    update(): void {
-        this.move();
+    // delta: tempo desde o último frame, em milissegundos
+    update(delta: number): void {
+        const dt = delta / 1000;
+        this.updateBehavior(dt);
+        this.updateMovement(dt);
+        this.updateAnimation();
+
         this.speech.update(this.x, this.y);
         this.username.x = this.x - 20;
         this.username.y = this.y - 40;
     }
 
-    // Anda entre startX e endX, invertendo a direção nas pontas
-    private move(): void {
-        this.setVelocityX(SPEED * this.direction);
-
-        if (this.direction === 1 && this.x >= PATROL.endX) {
-            this.direction = -1;
-            this.flipX = true;
-        } else if (this.direction === -1 && this.x <= PATROL.startX) {
-            this.direction = 1;
-            this.flipX = false;
+    // Decide, de forma aleatória e por frame, se muda de estado
+    private updateBehavior(dt: number): void {
+        if (this.state === 'walk') {
+            if (Math.random() < WALK_STOP_RATE * dt) {
+                this.state = 'idle';
+            }
+        } else {
+            if (Math.random() < IDLE_TURN_RATE * dt) {
+                this.setDirection(-this.direction);
+            }
+            if (Math.random() < IDLE_START_RATE * dt) {
+                this.state = 'walk';
+            }
         }
+    }
+
+    // Converge a velocidade para o alvo (andando ou zero), então acelera e freia aos poucos
+    private updateMovement(dt: number): void {
+        const target = this.state === 'walk' ? SPEED * this.direction : 0;
+        this.vx += (target - this.vx) * Math.min(1, ACCEL * dt);
+        this.setVelocityX(this.vx);
+
+        // Bate nas pontas do passeio e volta
+        if (this.direction === 1 && this.x >= PATROL.endX) {
+            this.setDirection(-1);
+        } else if (this.direction === -1 && this.x <= PATROL.startX) {
+            this.setDirection(1);
+        }
+    }
+
+    // Animação de corrida só quando se move; parado fica no frame 0
+    private updateAnimation(): void {
+        const moving = Math.abs(this.vx) > MOVING_THRESHOLD;
+        if (moving && !this.anims.isPlaying) {
+            this.anims.play(runAnimKey(this.spriteKey));
+        } else if (!moving && this.anims.isPlaying) {
+            this.anims.stop();
+            this.setFrame(0);
+        }
+    }
+
+    private setDirection(direction: number): void {
+        this.direction = direction;
+        this.flipX = direction < 0;
     }
 
     throwBall(): void {

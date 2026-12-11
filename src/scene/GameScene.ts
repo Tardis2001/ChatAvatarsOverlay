@@ -26,9 +26,9 @@ export default class GameScene extends Phaser.Scene {
         this.client.onMessage(this.handleMessage.bind(this) as MessageHandler);
     }
 
-    update(): void {
+    update(_time: number, delta: number): void {
         for (const username in this.players) {
-            this.players[username].update();
+            this.players[username].update(delta);
         }
     }
 
