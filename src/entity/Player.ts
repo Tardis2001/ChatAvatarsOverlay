@@ -45,6 +45,15 @@ function pick<T>(items: readonly T[]): T {
     return items[Phaser.Math.Between(0, items.length - 1)];
 }
 
+// Bolinha branca gerada em código, usada pelas partículas de entrada
+function ensureSparkTexture(scene: Phaser.Scene): void {
+    if (scene.textures.exists('spark')) return;
+    const g = scene.make.graphics({ x: 0, y: 0 }, false);
+    g.fillStyle(0xffffff, 1).fillCircle(4, 4, 4);
+    g.generateTexture('spark', 8, 8);
+    g.destroy();
+}
+
 // Personagem do chat, montado com as peças da pasta Shapes:
 // corpo colorido, rosto e duas mãos. Anda, para, pula, troca de rosto e gesticula
 // conforme o sentimento da mensagem.
@@ -97,6 +106,23 @@ export default class Player extends Phaser.GameObjects.Container {
 
         this.speech = new Speech(scene, this.x, this.y, '');
         this.username = scene.add.text(this.x, this.y - 15, username, { fontSize: '12px', color: '#FFF', fontFamily: 'Georgia,serif' });
+        this.playSpawnEffect();
+    }
+
+    // Explosão de faíscas quando o personagem aparece, para não surgir do nada
+    private playSpawnEffect(): void {
+        ensureSparkTexture(this.scene);
+        const emitter = this.scene.add.particles(this.x, this.y, 'spark', {
+            speed: { min: 60, max: 140 },
+            angle: { min: 0, max: 360 },
+            scale: { start: 1, end: 0 },
+            alpha: { start: 1, end: 0 },
+            lifespan: 500,
+            blendMode: 'ADD',
+            emitting: false
+        });
+        emitter.explode(16);
+        this.scene.time.delayedCall(600, () => emitter.destroy());
     }
 
     // Corpo físico do container (o tipo do Phaser não expõe body aqui)
