@@ -17,7 +17,7 @@ https://tardis2001.github.io/ChatAvatarsOverlay/?canal=NOME_DO_CANAL
 
    Use o nome do canal sem aspas e sem `@`. Exemplo: `?canal=tardis_01`.
 
-> **Sobre a URL:** `localhost:5173` só funciona enquanto `npm run dev` estiver rodando na sua máquina. Para usar sem deixar o servidor aberto, gere a versão de produção com `npm run build` e publique a pasta `dist/` em qualquer hospedagem estática (GitHub Pages, Netlify etc.). Se publicar em um subcaminho, como `usuario.github.io/ChatAvatarsOverlay/`, configure `base: '/ChatAvatarsOverlay/'` no `vite.config.ts`.
+> **Sobre a URL:** `localhost:5173` só funciona enquanto `npm run dev` estiver rodando na sua máquina. Para usar sem deixar o servidor aberto, gere a versão de produção com `npm run build` e publique a pasta `dist/` em qualquer hospedagem estática (GitHub Pages, Netlify etc.). O `vite.config.ts` já usa `base: '/ChatAvatarsOverlay/'` no build, para o GitHub Pages em `usuario.github.io/ChatAvatarsOverlay/`. Se mudar o nome do repositório, ajuste esse `base`. O `index.html` da raiz não funciona na hospedagem, porque aponta para `/src/main.ts`, que só existe no dev server. Publique o conteúdo de `dist/`.
 
 O parâmetro certo é `canal`. A versão antiga do README usava `name`, que não é lido pelo overlay.
 
