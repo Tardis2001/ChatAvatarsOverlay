@@ -104,6 +104,11 @@ export default class Player extends Phaser.GameObjects.Container {
         this.refreshHands();
     }
 
+    setShape(shape: string): void {
+        this.shape = shape;
+        this.bodyImage.setTexture(bodyKey(this.color, this.shape));
+    }
+
     jump(): void {
         this.arcade.setVelocityY(JUMP_VELOCITY);
     }
@@ -117,6 +122,11 @@ export default class Player extends Phaser.GameObjects.Container {
             const color = message.slice('!cor '.length).trim().toLowerCase();
             if ((BODY_COLORS as readonly string[]).includes(color)) {
                 this.setColor(color);
+            }
+        } else if (message.startsWith('!forma ')) {
+            const shape = message.slice('!forma '.length).trim().toLowerCase();
+            if ((BODY_SHAPES as readonly string[]).includes(shape)) {
+                this.setShape(shape);
             }
         } else if (message === '!jump') {
             this.jump();
