@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import TwitchClient from '../twitch';
 import type { MessageHandler } from '../twitch';
 import Player from '../entity/Player';
-import { SPRITES, FRAME_SIZE, runAnimKey } from '../sprites';
+import { shapeTextures } from '../shapes';
 
 export default class GameScene extends Phaser.Scene {
     players: Record<string, Player> = {};
@@ -15,12 +15,11 @@ export default class GameScene extends Phaser.Scene {
     }
 
     preload(): void {
-        SPRITES.forEach(s => this.load.spritesheet(s.key, s.file, FRAME_SIZE));
+        shapeTextures().forEach(t => this.load.image(t.key, t.file));
         this.load.image('ball', 'assets/ball.png');
     }
 
     create(): void {
-        this.createAnimations();
         this.createGround();
         this.client.connect();
         this.client.onMessage(this.handleMessage.bind(this) as MessageHandler);
@@ -42,17 +41,6 @@ export default class GameScene extends Phaser.Scene {
 
             this.players[username].handleMessage(message);
         }
-    }
-
-    createAnimations(): void {
-        SPRITES.forEach(s => {
-            this.anims.create({
-                key: runAnimKey(s.key),
-                frames: this.anims.generateFrameNumbers(s.key, { start: 1, end: 4 }),
-                frameRate: 10,
-                repeat: -1
-            });
-        });
     }
 
     createGround(): void {

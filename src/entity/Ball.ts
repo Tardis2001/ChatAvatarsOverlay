@@ -11,9 +11,9 @@ export default class Ball extends Phaser.Physics.Arcade.Sprite {
         this.setCollideWorldBounds(true);
         this.setScale(0.04);
         this.setBounce(1);
+        // A bola é empurrada na direção em que o personagem está virado
         scene.physics.add.collider(player, this, () => {
-            const playerDirection = player.flipX ? 1 : -1;
-            this.setVelocityX(-200 * playerDirection);
+            this.setVelocityX(200 * player.direction);
         });
         scene.physics.add.collider(this, scene.ground);
     }
