@@ -99,8 +99,8 @@ export default class GameScene extends Phaser.Scene {
     }
 
     createGround(): void {
-        // Chão invisível na parte de baixo da tela (y = 600). Zona de 20px com topo em y = 600.
-        this.ground = this.add.zone(400, 610, 800, 20);
+        // Chão invisível na parte de baixo da tela (y = 720). Zona de 20px com topo em y = 720.
+        this.ground = this.add.zone(640, 730, 1280, 20);
         this.physics.add.existing(this.ground, true);
     }
 }

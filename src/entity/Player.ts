@@ -431,7 +431,7 @@ export default class Player extends Phaser.GameObjects.Container {
             scene.removeBall(scene.balls[0]);
         }
 
-        const x = Phaser.Math.Between(0, 800);
+        const x = Phaser.Math.Between(0, 1280);
         const y = Phaser.Math.Between(0, 200);
         scene.balls.push(new Ball(scene, x, y, this));
     }

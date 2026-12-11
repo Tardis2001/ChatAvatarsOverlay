@@ -7,8 +7,8 @@ const config: Phaser.Types.Core.GameConfig = {
         mode: Phaser.Scale.FIT,
         parent: 'game',
         autoCenter: Phaser.Scale.CENTER_BOTH,
-        width: 800,
-        height: 600
+        width: 1280,
+        height: 720
     },
     physics: {
         default: 'arcade',

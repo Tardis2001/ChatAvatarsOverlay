@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 
-// Limites do balão (unidades do jogo: a tela tem 800 de largura e o canvas escala com a janela)
+// Limites do balão (unidades do jogo: a tela tem 1280 de largura e o canvas escala com a janela)
 export const BUBBLE_MAX_WIDTH = 220;  // largura máxima do balão
 export const BUBBLE_MAX_LINES = 3;    // linhas de texto antes de cortar com reticências
 export const BUBBLE_MAX_CHARS = 120;  // mensagens mais longas são cortadas antes de medir
