@@ -35,8 +35,16 @@ const FACE_OFFSET_Y = -2;
 export const INACTIVITY_LIMIT_S = 20 * 60;
 const FADE_OUT_MS = 1000;
 
-// Fala
+// Fala: cada balão fica na tela por TALK_DURATION_MS, e no máximo MAX_BUBBLES empilhados
 const TALK_DURATION_MS = 8000;
+const MAX_BUBBLES = 3;
+const BUBBLE_GAP = 4;
+const SCREEN_MARGIN = 8;
+const NAME_OFFSET_Y = 26;     // distância do centro do boneco até a base da placa do nome
+const NAME_PAD_X = 5;         // espaço interno da placa do nome
+const NAME_PAD_Y = 2;
+const NAME_RADIUS = 4;
+const NAME_FILL = 0xffffff;   // placa branca com texto preto, para contrastar com o fundo
 const GESTURE_MIN_MS = 400;   // intervalo mínimo entre trocas da mão direita
 const GESTURE_RANGE_MS = 500;
 
@@ -78,8 +86,12 @@ export default class Player extends Phaser.GameObjects.Container {
     faceImage: Phaser.GameObjects.Image;
     handL: Phaser.GameObjects.Image;
     handR: Phaser.GameObjects.Image;
-    speech: Speech;
-    username: Phaser.GameObjects.Text;
+    speechLayer: Phaser.GameObjects.Container; // agrupa os balões para removê-los juntos
+    bubbles: Speech[] = [];
+    nameTag: Phaser.GameObjects.Container; // placa com o nome; a base fica em NAME_OFFSET_Y
+    nameGraphics: Phaser.GameObjects.Graphics;
+    nameText: Phaser.GameObjects.Text;
+    nameHeight: number = 0;
     groundCollider: Phaser.Physics.Arcade.Collider;
 
     // saved: aparência restaurada de uma sessão anterior; sem ela, o personagem é sorteado
@@ -106,10 +118,28 @@ export default class Player extends Phaser.GameObjects.Container {
             .setCollideWorldBounds(true);
         this.groundCollider = scene.physics.add.collider(this, scene.ground);
 
-        this.speech = new Speech(scene, this.x, this.y, '');
-        this.username = scene.add.text(this.x, this.y - 15, username, { fontSize: '12px', color: '#FFF', fontFamily: 'Georgia,serif' });
+        this.speechLayer = scene.add.container(0, 0);
+        // Placa com o nome centralizada acima do boneco
+        this.nameTag = scene.add.container(this.x, this.y - NAME_OFFSET_Y);
+        this.nameGraphics = scene.add.graphics();
+        this.nameText = scene.add.text(0, 0, username, { fontSize: '11px', color: '#000', fontFamily: 'Georgia,serif' })
+            .setOrigin(0.5, 0.5);
+        this.nameTag.add([this.nameGraphics, this.nameText]);
+        this.drawNameTag();
         // Personagens restaurados já estavam no overlay, então não há efeito de entrada
         if (!saved) this.playSpawnEffect();
+    }
+
+    // Desenha a placa branca do tamanho do nome; a base fica na origem do container
+    private drawNameTag(): void {
+        const w = this.nameText.width + NAME_PAD_X * 2;
+        const h = this.nameText.height + NAME_PAD_Y * 2;
+        this.nameHeight = h;
+
+        this.nameGraphics.clear();
+        this.nameGraphics.fillStyle(NAME_FILL, 0.9);
+        this.nameGraphics.fillRoundedRect(-w / 2, -h, w, h, NAME_RADIUS);
+        this.nameText.setPosition(0, -h / 2);
     }
 
     // Explosão de faíscas quando o personagem aparece, para não surgir do nada
@@ -152,25 +182,73 @@ export default class Player extends Phaser.GameObjects.Container {
         return this.time - this.lastActiveAt >= limitSeconds;
     }
 
-    // Some aos poucos e libera o colisor, a fala e o nome
+    // Some aos poucos e libera o colisor, os balões e o nome
     fadeOut(): void {
         this.scene.physics.world.removeCollider(this.groundCollider);
         this.scene.tweens.add({
-            targets: [this, this.speech, this.username],
+            targets: [this, this.speechLayer, this.nameTag],
             alpha: 0,
             duration: FADE_OUT_MS,
             onComplete: () => {
-                this.speech.destroy();
-                this.username.destroy();
+                this.speechLayer.destroy();
+                this.nameTag.destroy();
                 this.destroy();
             }
         });
     }
 
+    // Cria um balão novo no topo da fila; se já houver MAX_BUBBLES, o mais antigo sai
+    private addBubble(message: string): void {
+        if (this.bubbles.length >= MAX_BUBBLES) {
+            this.removeBubble(this.bubbles[0]);
+        }
+
+        const bubble = new Speech(this.scene, message);
+        bubble.expiresAt = this.time + TALK_DURATION_MS / 1000;
+        this.speechLayer.add(bubble);
+        this.bubbles.push(bubble);
+    }
+
+    private removeBubble(bubble: Speech): void {
+        this.bubbles = this.bubbles.filter(b => b !== bubble);
+        this.scene.tweens.add({
+            targets: bubble,
+            alpha: 0,
+            duration: 300,
+            onComplete: () => bubble.destroy()
+        });
+    }
+
+    private expireBubbles(): void {
+        this.bubbles
+            .filter(b => this.time >= b.expiresAt)
+            .forEach(b => this.removeBubble(b));
+    }
+
+    // Empilha os balões acima do nome: o mais novo fica mais perto, os antigos sobem.
+    // Se não houver espaço acima, o balão encosta no topo da tela.
+    private layoutBubbles(): void {
+        const screenW = this.scene.scale.width;
+        const nameTop = this.y - NAME_OFFSET_Y - this.nameHeight;
+        let bottom = nameTop - 2;
+
+        for (let i = this.bubbles.length - 1; i >= 0; i--) {
+            const bubble = this.bubbles[i];
+            const half = bubble.bubbleWidth / 2;
+
+            // Centraliza no personagem, mas mantém o balão dentro da tela
+            const centerX = Phaser.Math.Clamp(this.x, half + SCREEN_MARGIN, screenW - half - SCREEN_MARGIN);
+            const y = Math.max(bottom, bubble.totalHeight + SCREEN_MARGIN);
+
+            bubble.setTail(this.x - centerX);
+            bubble.setPosition(centerX, y);
+            bottom = y - bubble.totalHeight - BUBBLE_GAP;
+        }
+    }
+
     handleMessage(message: string): void {
         this.lastActiveAt = this.time;
-        this.speech.setMessage(message);
-        this.speech.show();
+        this.addBubble(message);
         this.talkUntil = this.time + TALK_DURATION_MS / 1000;
 
         if (message.startsWith('!cor ')) {
@@ -214,7 +292,6 @@ export default class Player extends Phaser.GameObjects.Container {
 
         if (this.talking && this.time >= this.talkUntil) {
             this.stopTalking();
-            this.speech.hide();
             this.setFace(this.restFace);
         } else if (!this.talking && Math.random() < FACE_CHANGE_RATE * dt) {
             // Às vezes, em silêncio, troca para outro rosto de repouso
@@ -227,9 +304,9 @@ export default class Player extends Phaser.GameObjects.Container {
         this.updateGesticulation(delta);
         this.updatePose();
 
-        this.speech.update(this.x, this.y);
-        this.username.x = this.x - 20;
-        this.username.y = this.y - 40;
+        this.expireBubbles();
+        this.layoutBubbles();
+        this.nameTag.setPosition(this.x, this.y - NAME_OFFSET_Y);
     }
 
     // Decide de forma aleatória e por frame se muda de estado

@@ -30,7 +30,7 @@ Qualquer mensagem do chat faz o personagem de quem escreveu falar. Algumas mensa
 | `!forma <forma>` | Troca a forma do corpo. Formas aceitas: `circle`, `rhombus`, `square`, `squircle`. Exemplo: `!forma square`. Outras formas são ignoradas. |
 | `!jump` | O personagem pula. |
 | `!ball` | Cria uma bola em uma posição aleatória do alto da tela. Ela cai, quica no chão e é rebatida quando bate no personagem. Cada jogador tem no máximo 5 bolas e o total do overlay é 20; ao passar do limite, a bola mais antiga é removida. |
-| Qualquer outra mensagem | O balão de fala mostra o texto por 8 segundos. O gesto das mãos e o rosto mudam conforme o sentimento da mensagem (veja abaixo). |
+| Qualquer outra mensagem | Abre um balão de fala com o texto, que fica 8 segundos na tela. Cada mensagem vira um balão novo, empilhado acima do nome do personagem. No máximo 3 balões por usuário: ao chegar um quarto, o mais antigo some. O balão tem largura máxima e corta mensagens longas em 3 linhas, com reticências. O gesto das mãos e o rosto mudam conforme o sentimento da mensagem (veja abaixo). |
 
 O comando é lido exatamente como escrito: `!cor`, `!forma`, `!jump` e `!ball` precisam estar em minúsculas e sem texto extra. O nome da cor não diferencia maiúsculas.
 
@@ -132,6 +132,7 @@ npm run typecheck    # só a checagem de tipos
 - **Rostos e humores:** em [src/moods.ts](src/moods.ts). `MOOD_FACES` lista os rostos de cada humor.
 - **Palavras da análise:** `EXTRA_WORDS` em [src/sentiment.ts](src/sentiment.ts) acrescenta palavras ao léxico do nlp.js, com pesos na escala AFINN (de -5 a 5).
 - **Chão:** a zona invisível que sustenta os personagens está em `createGround()` em [src/scene/GameScene.ts](src/scene/GameScene.ts).
+- **Limites do balão (máximo de balões, largura e linhas):** as constantes no topo de [src/entity/Speech.ts](src/entity/Speech.ts) e em [src/entity/Player.ts](src/entity/Player.ts).
 - **Velocidade, chances e tempo do balão:** as constantes no topo de [src/entity/Player.ts](src/entity/Player.ts).
 
 ## Testes e lint
