@@ -14,7 +14,6 @@ export default class GameScene extends Phaser.Scene{
 
     preload() {
         SPRITES.forEach(s => this.load.spritesheet(s.key, s.file, FRAME_SIZE));
-        this.load.image('ground','assets/map2.png')
         this.load.image('ball','assets/ball.png')
         this.load.image('bubble', 'assets/balao.png');
     }   
@@ -56,7 +55,8 @@ export default class GameScene extends Phaser.Scene{
     }
 
     createGround() {
-        this.ground = this.physics.add.staticSprite(400, 560, 'ground');
-        this.ground.setScale(1);
+        // Chão invisível na parte de baixo da tela (y = 600). Zona de 20px com topo em y = 600.
+        this.ground = this.add.zone(400, 610, 800, 20);
+        this.physics.add.existing(this.ground, true);
     }
 }
