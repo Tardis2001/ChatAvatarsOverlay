@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import type GameScene from '../scene/GameScene';
 import Speech from './Speech';
-import Ball from './Ball';
+import Ball, { MAX_BALLS_PER_PLAYER, MAX_BALLS_TOTAL } from './Ball';
 import { BODY_COLORS, BODY_SHAPES, FACES, bodyKey, handKey } from '../shapes';
 import type { Gesture } from '../shapes';
 import { gestureFromScore, DEFAULT_GESTURE } from '../gestures';
@@ -277,9 +277,20 @@ export default class Player extends Phaser.GameObjects.Container {
         this.handR.setTexture(handKey(this.color, this.rightGesture));
     }
 
+    // Ao passar do limite, a bola mais antiga é removida (do jogador, depois do total)
     throwBall(): void {
+        const scene = this.scene as GameScene;
+
+        const own = scene.balls.filter(b => b.owner === this);
+        if (own.length >= MAX_BALLS_PER_PLAYER) {
+            scene.removeBall(own[0]);
+        }
+        if (scene.balls.length >= MAX_BALLS_TOTAL) {
+            scene.removeBall(scene.balls[0]);
+        }
+
         const x = Phaser.Math.Between(0, 800);
         const y = Phaser.Math.Between(0, 200);
-        new Ball(this.scene as GameScene, x, y, this);
+        scene.balls.push(new Ball(scene, x, y, this));
     }
 }

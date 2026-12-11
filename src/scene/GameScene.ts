@@ -2,10 +2,12 @@ import Phaser from 'phaser';
 import TwitchClient from '../twitch';
 import type { MessageHandler } from '../twitch';
 import Player from '../entity/Player';
+import Ball from '../entity/Ball';
 import { shapeTextures } from '../shapes';
 
 export default class GameScene extends Phaser.Scene {
     players: Record<string, Player> = {};
+    balls: Ball[] = [];
     client: TwitchClient;
     ground!: Phaser.GameObjects.Zone;
 
@@ -41,6 +43,13 @@ export default class GameScene extends Phaser.Scene {
 
             this.players[username].handleMessage(message);
         }
+    }
+
+    // Remove uma bola da cena e da lista de bolas
+    removeBall(ball: Ball): void {
+        const index = this.balls.indexOf(ball);
+        if (index !== -1) this.balls.splice(index, 1);
+        ball.destroy();
     }
 
     createGround(): void {

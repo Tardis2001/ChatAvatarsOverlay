@@ -1,8 +1,6 @@
 # ChatAvatarsOverlay
 
-Overlay gratuito para streamers: os espectadores do chat da Twitch viram personagens na tela. Cada pessoa que manda mensagem ganha um personagem com corpo colorido, rosto e mãos, que anda pela tela, pula, lança bolas, mostra o balão com o que escreveu e gesticula conforme o sentimento da mensagem.
-
-É uma alternativa gratuita ao StreamAvatars.
+Overlay gratuito para streamers:Uma alternativa gratuita ao StreamAvatars.
 
 ---
 
@@ -19,7 +17,6 @@ https://tardis2001.github.io/ChatAvatarsOverlay/?canal=NOME_DO_CANAL
 
 > **Sobre a URL:** `localhost:5173` só funciona enquanto `npm run dev` estiver rodando na sua máquina. Para usar sem deixar o servidor aberto, gere a versão de produção com `npm run build` e publique a pasta `dist/` em qualquer hospedagem estática (GitHub Pages, Netlify etc.). O `vite.config.ts` já usa `base: '/ChatAvatarsOverlay/'` no build, para o GitHub Pages em `usuario.github.io/ChatAvatarsOverlay/`. Se mudar o nome do repositório, ajuste esse `base`. O `index.html` da raiz não funciona na hospedagem, porque aponta para `/src/main.ts`, que só existe no dev server. Publique o conteúdo de `dist/`.
 
-O parâmetro certo é `canal`. A versão antiga do README usava `name`, que não é lido pelo overlay.
 
 ---
 
@@ -31,7 +28,7 @@ Qualquer mensagem do chat faz o personagem de quem escreveu falar. Algumas mensa
 |---|---|
 | `!cor <cor>` | Troca a cor do corpo e das mãos. Cores aceitas: `red`, `yellow`, `blue`, `green`, `pink`, `purple`. Exemplo: `!cor blue`. Outras cores são ignoradas. |
 | `!jump` | O personagem pula. |
-| `!ball` | Cria uma bola em uma posição aleatória do alto da tela. Ela cai, quica no chão e é rebatida quando bate no personagem. |
+| `!ball` | Cria uma bola em uma posição aleatória do alto da tela. Ela cai, quica no chão e é rebatida quando bate no personagem. Cada jogador tem no máximo 5 bolas e o total do overlay é 20; ao passar do limite, a bola mais antiga é removida. |
 | Qualquer outra mensagem | O balão de fala mostra o texto por 8 segundos. O gesto das mãos e o rosto mudam conforme o sentimento da mensagem (veja abaixo). |
 
 O comando é lido exatamente como escrito: `!cor`, `!jump` e `!ball` precisam estar em minúsculas e sem texto extra. O nome da cor não diferencia maiúsculas.
@@ -113,7 +110,7 @@ public/assets/          imagens do jogo (bola, balão antigo e pasta Shapes)
 
 Requer [Node.js](https://nodejs.org/) instalado.
 
-```powershell
+```bash
 npm install          # instala as dependências
 npm run dev          # servidor de desenvolvimento com hot reload (http://localhost:5173)
 npm run build        # checagem de tipos e build de produção em dist/
