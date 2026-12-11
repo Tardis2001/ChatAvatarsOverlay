@@ -1,31 +1,47 @@
 import Phaser from 'phaser';
 import type GameScene from '../scene/GameScene';
-import Dino from './Dino';
-import type { SpriteInfo } from './Dino';
 import Speech from './Speech';
 import Ball from './Ball';
-import { SPRITES } from '../sprites';
+import { SPRITES, DEFAULT_SPRITE, runAnimKey } from '../sprites';
 
-export default class Player {
-    scene: GameScene;
-    dino: Dino;
+// Limites horizontais do passeio do personagem (coordenadas da tela)
+const PATROL = { startX: 50, endX: 750 };
+const SPEED = 50;
+const JUMP_VELOCITY = -300;
+
+// Um personagem do chat: sprite que anda de um lado para o outro, pula, lança bolas,
+// mostra o nome e o balão de fala.
+export default class Player extends Phaser.Physics.Arcade.Sprite {
+    spriteKey: string = DEFAULT_SPRITE;
+    direction: number = 1;
     speech: Speech;
     username: Phaser.GameObjects.Text;
-    spriteInfo: SpriteInfo;
 
     constructor(scene: GameScene, username: string) {
-        this.scene = scene;
         const randomSprite = SPRITES[Phaser.Math.Between(0, SPRITES.length - 1)].key;
-        this.dino = new Dino(scene, Phaser.Math.Between(0, 800), Phaser.Math.Between(0, 200), randomSprite);
-        this.speech = new Speech(scene, this.dino.x, this.dino.y, '');
-        this.scene.physics.add.collider(this.dino, this.scene.ground);
-        this.spriteInfo = {
-            startX: 50,
-            endX: 750,
-            direction: 1
-        };
+        super(scene, Phaser.Math.Between(0, 800), Phaser.Math.Between(0, 200), randomSprite);
 
-        this.username = this.scene.add.text(this.dino.x, this.dino.y - 15, username, { fontSize: '12px', color: '#FFF', fontFamily: 'Georgia,serif' });
+        scene.add.existing(this);
+        scene.physics.world.enable(this);
+        this.setScale(2);
+        this.setBounce(0.4);
+        this.setCollideWorldBounds(true);
+        scene.physics.add.collider(this, scene.ground);
+        this.setSpriteKey(randomSprite);
+
+        this.speech = new Speech(scene, this.x, this.y, '');
+        this.username = scene.add.text(this.x, this.y - 15, username, { fontSize: '12px', color: '#FFF', fontFamily: 'Georgia,serif' });
+    }
+
+    // Troca a aparência do personagem sem recriar o objeto
+    setSpriteKey(spriteKey: string): void {
+        this.spriteKey = spriteKey;
+        this.setTexture(spriteKey);
+        this.anims.play(runAnimKey(spriteKey));
+    }
+
+    jump(): void {
+        this.setVelocityY(JUMP_VELOCITY);
     }
 
     handleMessage(message: string): void {
@@ -38,25 +54,38 @@ export default class Player {
         if (message.startsWith('!sprite ')) {
             const key = message.slice('!sprite '.length).trim().toLowerCase();
             if (SPRITES.some(s => s.key === key)) {
-                this.dino.setSpriteKey(key);
+                this.setSpriteKey(key);
             }
         } else if (message === '!jump') {
-            this.dino.jump();
+            this.jump();
         } else if (message === '!ball') {
             this.throwBall();
         }
     }
 
     update(): void {
-        this.dino.update(this.spriteInfo);
-        this.speech.update(this.dino.x, this.dino.y);
-        this.username.x = this.dino.x - 20;
-        this.username.y = this.dino.y - 40;
+        this.move();
+        this.speech.update(this.x, this.y);
+        this.username.x = this.x - 20;
+        this.username.y = this.y - 40;
+    }
+
+    // Anda entre startX e endX, invertendo a direção nas pontas
+    private move(): void {
+        this.setVelocityX(SPEED * this.direction);
+
+        if (this.direction === 1 && this.x >= PATROL.endX) {
+            this.direction = -1;
+            this.flipX = true;
+        } else if (this.direction === -1 && this.x <= PATROL.startX) {
+            this.direction = 1;
+            this.flipX = false;
+        }
     }
 
     throwBall(): void {
         const x = Phaser.Math.Between(0, 800);
         const y = Phaser.Math.Between(0, 200);
-        new Ball(this.scene, x, y, this.dino);
+        new Ball(this.scene as GameScene, x, y, this);
     }
 }
