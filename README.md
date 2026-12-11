@@ -36,6 +36,8 @@ O comando é lido exatamente como escrito: `!cor`, `!forma`, `!jump` e `!ball` p
 
 Um personagem sai do overlay com um fade-out depois de 20 minutos sem mensagens do usuário, junto com as bolas que ele criou. Se o usuário voltar a falar, um novo personagem aparece em posição aleatória.
 
+A cor, a forma e o rosto de cada personagem são salvos no navegador (`localStorage`). Ao recarregar a página, os personagens que falaram nos últimos 20 minutos voltam com a mesma aparência, em posição aleatória. As bolas não são salvas.
+
 ### Como o sentimento muda o personagem
 
 A cada mensagem, a análise de sentimento (nlp.js, em português) dá uma pontuação. Ela escolhe o gesto e o rosto.

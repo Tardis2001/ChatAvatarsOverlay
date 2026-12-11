@@ -7,6 +7,7 @@ import type { Gesture } from '../shapes';
 import { gestureFromScore, DEFAULT_GESTURE } from '../gestures';
 import { moodFromScore, MOOD_FACES } from '../moods';
 import { analyzeSentiment } from '../sentiment';
+import type { Appearance } from '../persistence';
 
 // Limites horizontais do passeio do personagem (coordenadas da tela)
 const PATROL = { startX: 50, endX: 750 };
@@ -81,18 +82,19 @@ export default class Player extends Phaser.GameObjects.Container {
     username: Phaser.GameObjects.Text;
     groundCollider: Phaser.Physics.Arcade.Collider;
 
-    constructor(scene: GameScene, username: string) {
+    // saved: aparência restaurada de uma sessão anterior; sem ela, o personagem é sorteado
+    constructor(scene: GameScene, username: string, saved?: Appearance) {
         super(scene, Phaser.Math.Between(50, 750), Phaser.Math.Between(0, 200));
         scene.add.existing(this);
 
-        this.color = pick(BODY_COLORS);
-        this.shape = pick(BODY_SHAPES);
+        this.color = saved?.color ?? pick(BODY_COLORS);
+        this.shape = saved?.shape ?? pick(BODY_SHAPES);
 
         // Ordem: mãos atrás do corpo, rosto por cima
         this.handL = scene.add.image(-HAND_OFFSET_X, HAND_OFFSET_Y, handKey(this.color, DEFAULT_GESTURE)).setScale(HAND_SCALE);
         this.handR = scene.add.image(HAND_OFFSET_X, HAND_OFFSET_Y, handKey(this.color, DEFAULT_GESTURE)).setScale(HAND_SCALE);
         this.bodyImage = scene.add.image(0, 0, bodyKey(this.color, this.shape)).setScale(BODY_SCALE);
-        this.restFace = pick(FACES);
+        this.restFace = saved?.face ?? pick(FACES);
         this.faceImage = scene.add.image(0, FACE_OFFSET_Y, this.restFace).setScale(FACE_SCALE);
         this.add([this.handL, this.handR, this.bodyImage, this.faceImage]);
 
@@ -106,7 +108,8 @@ export default class Player extends Phaser.GameObjects.Container {
 
         this.speech = new Speech(scene, this.x, this.y, '');
         this.username = scene.add.text(this.x, this.y - 15, username, { fontSize: '12px', color: '#FFF', fontFamily: 'Georgia,serif' });
-        this.playSpawnEffect();
+        // Personagens restaurados já estavam no overlay, então não há efeito de entrada
+        if (!saved) this.playSpawnEffect();
     }
 
     // Explosão de faíscas quando o personagem aparece, para não surgir do nada

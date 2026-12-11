@@ -4,6 +4,7 @@ import type { MessageHandler } from '../twitch';
 import Player, { INACTIVITY_LIMIT_S } from '../entity/Player';
 import Ball from '../entity/Ball';
 import { shapeTextures } from '../shapes';
+import { loadPlayers, savePlayer, forgetPlayer } from '../persistence';
 
 export default class GameScene extends Phaser.Scene {
     players: Record<string, Player> = {};
@@ -23,6 +24,7 @@ export default class GameScene extends Phaser.Scene {
 
     create(): void {
         this.createGround();
+        this.restorePlayers();
         this.client.connect();
         this.client.onMessage(this.handleMessage.bind(this) as MessageHandler);
     }
@@ -42,6 +44,7 @@ export default class GameScene extends Phaser.Scene {
     removePlayer(username: string): void {
         const player = this.players[username];
         delete this.players[username];
+        forgetPlayer(username);
 
         this.balls.filter(b => b.owner === player).forEach(b => this.removeBall(b));
         player.fadeOut();
@@ -55,7 +58,36 @@ export default class GameScene extends Phaser.Scene {
                 this.players[username] = new Player(this, username);
             }
 
-            this.players[username].handleMessage(message);
+            const player = this.players[username];
+            player.handleMessage(message);
+
+            savePlayer(username, {
+                color: player.color,
+                shape: player.shape,
+                face: player.restFace,
+                lastActive: Date.now()
+            });
+        }
+    }
+
+    // Recria os personagens salvos no navegador, se ainda estiverem dentro do limite de inatividade
+    restorePlayers(): void {
+        const now = Date.now();
+        const saved = loadPlayers();
+
+        for (const username in saved) {
+            const data = saved[username];
+            const elapsedS = (now - data.lastActive) / 1000;
+
+            if (elapsedS >= INACTIVITY_LIMIT_S) {
+                forgetPlayer(username);
+                continue;
+            }
+
+            const player = new Player(this, username, data);
+            // Continua a contagem de inatividade de onde parou antes do recarregamento
+            player.lastActiveAt = player.time - elapsedS;
+            this.players[username] = player;
         }
     }
 
