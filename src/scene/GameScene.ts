@@ -60,6 +60,12 @@ export default class GameScene extends Phaser.Scene {
         if (typeof message !== 'undefined' && userstate.username) {
             const username = userstate.username;
 
+            // !sair: o próprio usuário tira o personagem da tela
+            if (message.trim() === '!sair') {
+                if (this.players[username]) this.removePlayer(username);
+                return;
+            }
+
             if (!this.players[username]) {
                 this.players[username] = new Player(this, username);
             }
@@ -71,6 +77,7 @@ export default class GameScene extends Phaser.Scene {
                 color: player.color,
                 shape: player.shape,
                 face: player.restFace,
+                size: player.sizeKey,
                 lastActive: Date.now()
             });
 

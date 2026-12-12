@@ -8,6 +8,8 @@ import { gestureFromScore, DEFAULT_GESTURE } from '../gestures';
 import { moodFromScore, MOOD_FACES } from '../moods';
 import { analyzeSentiment } from '../sentiment';
 import type { Appearance } from '../persistence';
+import { SIZE_SCALES, isSizeKey } from '../sizes';
+import type { SizeKey } from '../sizes';
 
 // Limites horizontais do passeio do personagem (coordenadas da tela)
 const PATROL = { startX: 50, endX: 750 };
@@ -35,12 +37,15 @@ const FACE_OFFSET_Y = -2;
 export const INACTIVITY_LIMIT_S = 20 * 60;
 const FADE_OUT_MS = 1000;
 
+// Dança: duração do comando !dance, em segundos
+const DANCE_DURATION_S = 3;
+
 // Fala: cada balão fica na tela por TALK_DURATION_MS, e no máximo MAX_BUBBLES empilhados
 const TALK_DURATION_MS = 8000;
 const MAX_BUBBLES = 3;
 const BUBBLE_GAP = 4;
 const SCREEN_MARGIN = 8;
-const NAME_OFFSET_Y = 26;     // distância do centro do boneco até a base da placa do nome
+const NAME_OFFSET_Y = 26;     // distância do centro do boneco até a base da placa do nome (tamanho padrão)
 const NAME_PAD_X = 5;         // espaço interno da placa do nome
 const NAME_PAD_Y = 2;
 const NAME_RADIUS = 4;
@@ -64,11 +69,12 @@ function ensureSparkTexture(scene: Phaser.Scene): void {
 }
 
 // Personagem do chat, montado com as peças da pasta Shapes:
-// corpo colorido, rosto e duas mãos. Anda, para, pula, troca de rosto e gesticula
+// corpo colorido, rosto e duas mãos. Anda, para, pula, dança, troca de rosto e gesticula
 // conforme o sentimento da mensagem.
 export default class Player extends Phaser.GameObjects.Container {
     color: string;
     shape: string;
+    sizeKey: SizeKey = 'm';
     direction: number = 1;
     state: State = 'walk';
     vx: number = 0;
@@ -76,6 +82,7 @@ export default class Player extends Phaser.GameObjects.Container {
     talking: boolean = false;
     talkUntil: number = 0;
     talkTimer: number = 0;
+    danceUntil: number = 0;   // tempo (s) em que a dança termina
     lastActiveAt: number = 0; // tempo (s) da última mensagem
     mainGesture: Gesture = DEFAULT_GESTURE;
     leftGesture: Gesture = DEFAULT_GESTURE;
@@ -88,7 +95,7 @@ export default class Player extends Phaser.GameObjects.Container {
     handR: Phaser.GameObjects.Image;
     speechLayer: Phaser.GameObjects.Container; // agrupa os balões para removê-los juntos
     bubbles: Speech[] = [];
-    nameTag: Phaser.GameObjects.Container; // placa com o nome; a base fica em NAME_OFFSET_Y
+    nameTag: Phaser.GameObjects.Container; // placa com o nome; a base fica acima do boneco
     nameGraphics: Phaser.GameObjects.Graphics;
     nameText: Phaser.GameObjects.Text;
     nameHeight: number = 0;
@@ -112,15 +119,14 @@ export default class Player extends Phaser.GameObjects.Container {
 
         scene.physics.add.existing(this);
         this.arcade
-            .setSize(BODY_SIZE, BODY_SIZE)
-            .setOffset(-BODY_SIZE / 2, -BODY_SIZE / 2)
             .setBounce(0.4, 0.4)
             .setCollideWorldBounds(true);
+        this.setSizeLevel(saved?.size ?? 'm');
         this.groundCollider = scene.physics.add.collider(this, scene.ground);
 
         this.speechLayer = scene.add.container(0, 0);
         // Placa com o nome centralizada acima do boneco
-        this.nameTag = scene.add.container(this.x, this.y - NAME_OFFSET_Y);
+        this.nameTag = scene.add.container(this.x, this.nameY());
         this.nameGraphics = scene.add.graphics();
         this.nameText = scene.add.text(0, 0, username, { fontSize: '11px', color: '#000', fontFamily: 'Georgia,serif' })
             .setOrigin(0.5, 0.5);
@@ -163,6 +169,20 @@ export default class Player extends Phaser.GameObjects.Container {
         return (this as unknown as { body: Phaser.Physics.Arcade.Body }).body;
     }
 
+    // Distância do centro do boneco até a base da placa do nome (acompanha o tamanho)
+    private nameY(): number {
+        return this.y - NAME_OFFSET_Y * SIZE_SCALES[this.sizeKey];
+    }
+
+    // Escala o boneco inteiro e o corpo físico junto, para o chão continuar encostando nos pés
+    setSizeLevel(key: SizeKey): void {
+        this.sizeKey = key;
+        const scale = SIZE_SCALES[key];
+        this.setScale(scale);
+        const size = BODY_SIZE * scale;
+        this.arcade.setSize(size, size).setOffset(-size / 2, -size / 2);
+    }
+
     setColor(color: string): void {
         this.color = color;
         this.bodyImage.setTexture(bodyKey(this.color, this.shape));
@@ -176,6 +196,15 @@ export default class Player extends Phaser.GameObjects.Container {
 
     jump(): void {
         this.arcade.setVelocityY(JUMP_VELOCITY);
+    }
+
+    // Dança por alguns segundos: para de andar, balança o corpo e agita as mãos
+    dance(): void {
+        this.danceUntil = this.time + DANCE_DURATION_S;
+    }
+
+    isDancing(): boolean {
+        return this.time < this.danceUntil;
     }
 
     isInactive(limitSeconds: number): boolean {
@@ -229,7 +258,7 @@ export default class Player extends Phaser.GameObjects.Container {
     // Se não houver espaço acima, o balão encosta no topo da tela.
     private layoutBubbles(): void {
         const screenW = this.scene.scale.width;
-        const nameTop = this.y - NAME_OFFSET_Y - this.nameHeight;
+        const nameTop = this.nameY() - this.nameHeight;
         let bottom = nameTop - 2;
 
         for (let i = this.bubbles.length - 1; i >= 0; i--) {
@@ -261,6 +290,13 @@ export default class Player extends Phaser.GameObjects.Container {
             if ((BODY_SHAPES as readonly string[]).includes(shape)) {
                 this.setShape(shape);
             }
+        } else if (message.startsWith('!tamanho ')) {
+            const size = message.slice('!tamanho '.length).trim().toLowerCase();
+            if (isSizeKey(size)) {
+                this.setSizeLevel(size);
+            }
+        } else if (message === '!dance') {
+            this.dance();
         } else if (message === '!jump') {
             this.jump();
         } else if (message === '!ball') {
@@ -306,11 +342,16 @@ export default class Player extends Phaser.GameObjects.Container {
 
         this.expireBubbles();
         this.layoutBubbles();
-        this.nameTag.setPosition(this.x, this.y - NAME_OFFSET_Y);
+        this.nameTag.setPosition(this.x, this.nameY());
     }
 
-    // Decide de forma aleatória e por frame se muda de estado
+    // Decide de forma aleatória e por frame se muda de estado (dançando, fica parado)
     private updateBehavior(dt: number): void {
+        if (this.isDancing()) {
+            this.state = 'idle';
+            return;
+        }
+
         if (this.state === 'walk') {
             if (Math.random() < WALK_STOP_RATE * dt) {
                 this.state = 'idle';
@@ -363,17 +404,26 @@ export default class Player extends Phaser.GameObjects.Container {
         });
     }
 
-    // Respiração, quique ao andar e balanço das mãos
+    // Respiração, quique ao andar, balanço das mãos e, quando dança, pulos e inclinação
     private updatePose(): void {
+        const dancing = this.isDancing();
         const moving = Math.abs(this.vx) > MOVING_THRESHOLD;
         const breath = Math.sin(this.time * 3) * 0.02;
-        const bob = moving ? -Math.abs(Math.sin(this.time * 12)) * 2 : 0;
+        const bob = dancing
+            ? -Math.abs(Math.sin(this.time * 10)) * 6
+            : moving ? -Math.abs(Math.sin(this.time * 12)) * 2 : 0;
+        const tilt = dancing ? Math.sin(this.time * 10) * 0.25 : 0;
 
         this.bodyImage.setScale(BODY_SCALE * (1 + breath), BODY_SCALE * (1 - breath));
         this.bodyImage.y = bob;
+        this.bodyImage.rotation = tilt;
         this.faceImage.y = FACE_OFFSET_Y + bob;
+        this.faceImage.rotation = tilt;
 
-        if (this.talking) {
+        if (dancing) {
+            this.handL.rotation = Math.sin(this.time * 10) * 1.2;
+            this.handR.rotation = Math.sin(this.time * 10 + Math.PI) * 1.2;
+        } else if (this.talking) {
             this.handL.rotation = Math.sin(this.time * 9) * 0.35;
             this.handR.rotation = Math.sin(this.time * 9 + Math.PI) * 0.35;
         } else {

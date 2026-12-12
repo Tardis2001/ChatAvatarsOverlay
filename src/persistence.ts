@@ -1,10 +1,13 @@
 import { BODY_COLORS, BODY_SHAPES, FACES } from './shapes';
+import { isSizeKey } from './sizes';
+import type { SizeKey } from './sizes';
 
-// Aparência de um usuário do chat: cor do corpo, forma e rosto de repouso
+// Aparência de um usuário do chat: cor do corpo, forma, rosto de repouso e tamanho
 export interface Appearance {
     color: string;
     shape: string;
     face: string;
+    size?: SizeKey; // ausente em dados antigos: usa o tamanho padrão
 }
 
 // Além da aparência, guarda quando o usuário falou pela última vez (epoch em ms)
@@ -27,6 +30,7 @@ function isValid(p: Partial<SavedPlayer>): p is SavedPlayer {
     return (BODY_COLORS as readonly string[]).includes(p.color ?? '')
         && (BODY_SHAPES as readonly string[]).includes(p.shape ?? '')
         && (FACES as readonly string[]).includes(p.face ?? '')
+        && (p.size === undefined || isSizeKey(p.size))
         && typeof p.lastActive === 'number';
 }
 
