@@ -29,10 +29,11 @@ Qualquer mensagem do chat faz o personagem de quem escreveu falar. Algumas mensa
 | `!cor <cor>` | Troca a cor do corpo e das mãos. Cores aceitas: `red`, `yellow`, `blue`, `green`, `pink`, `purple`. Exemplo: `!cor blue`. Outras cores são ignoradas. |
 | `!forma <forma>` | Troca a forma do corpo. Formas aceitas: `circle`, `rhombus`, `square`, `squircle`. Exemplo: `!forma square`. Outras formas são ignoradas. |
 | `!jump` | O personagem pula. |
+| `!remover <usuario>` | Só moderadores e o dono do canal. Tira da tela o personagem do usuário informado, com fade-out, junto com as bolas dele. Exemplo: `!remover tardis_01`. Se essa pessoa falar de novo, volta com um personagem novo. |
 | `!ball` | Cria uma bola em uma posição aleatória do alto da tela. Ela cai, quica no chão e é rebatida quando bate no personagem. Cada jogador tem no máximo 5 bolas e o total do overlay é 20; ao passar do limite, a bola mais antiga é removida. |
 | Qualquer outra mensagem | Abre um balão de fala com o texto, que fica 8 segundos na tela. Cada mensagem vira um balão novo, empilhado acima do nome do personagem. No máximo 3 balões por usuário: ao chegar um quarto, o mais antigo some. O balão tem largura máxima e corta mensagens longas em 3 linhas, com reticências. O gesto das mãos e o rosto mudam conforme o sentimento da mensagem (veja abaixo). |
 
-O comando é lido exatamente como escrito: `!cor`, `!forma`, `!jump` e `!ball` precisam estar em minúsculas e sem texto extra. O nome da cor não diferencia maiúsculas.
+O comando é lido exatamente como escrito: `!cor`, `!forma`, `!jump`, `!ball` e `!remover` precisam estar em minúsculas e sem texto extra. O nome da cor não diferencia maiúsculas.
 
 Um personagem sai do overlay com um fade-out depois de 20 minutos sem mensagens do usuário, junto com as bolas que ele criou. Se o usuário voltar a falar, um novo personagem aparece em posição aleatória.
 

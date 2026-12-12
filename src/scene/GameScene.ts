@@ -1,10 +1,16 @@
 import Phaser from 'phaser';
+import type { ChatUserstate } from 'tmi.js';
 import TwitchClient from '../twitch';
 import type { MessageHandler } from '../twitch';
 import Player, { INACTIVITY_LIMIT_S } from '../entity/Player';
 import Ball from '../entity/Ball';
 import { shapeTextures } from '../shapes';
 import { loadPlayers, savePlayer, forgetPlayer } from '../persistence';
+
+// Moderadores e o dono do canal (badge de broadcaster) podem usar comandos de moderação
+function isModerator(userstate: ChatUserstate): boolean {
+    return Boolean(userstate.mod || userstate.badges?.moderator || userstate.badges?.broadcaster);
+}
 
 export default class GameScene extends Phaser.Scene {
     players: Record<string, Player> = {};
@@ -50,7 +56,7 @@ export default class GameScene extends Phaser.Scene {
         player.fadeOut();
     }
 
-    handleMessage(channel: string, userstate: { username?: string }, message: string | undefined, _self: boolean): void {
+    handleMessage(channel: string, userstate: ChatUserstate, message: string | undefined, _self: boolean): void {
         if (typeof message !== 'undefined' && userstate.username) {
             const username = userstate.username;
 
@@ -67,6 +73,14 @@ export default class GameScene extends Phaser.Scene {
                 face: player.restFace,
                 lastActive: Date.now()
             });
+
+            // Comando de moderação, só para moderadores e o dono do canal
+            if (message.startsWith('!remover ') && isModerator(userstate)) {
+                const target = message.slice('!remover '.length).trim().replace(/^@/, '').toLowerCase();
+                if (this.players[target]) {
+                    this.removePlayer(target);
+                }
+            }
         }
     }
 
